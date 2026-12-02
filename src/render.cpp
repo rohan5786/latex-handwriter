@@ -215,7 +215,7 @@ static void draw_glyph(Canvas& c, const Glyph& g, const Library& lib, double S, 
         return;
     }
     const Sample& s = it->second[(size_t)(rng() % it->second.size())];
-    double rot = U(rng) * 1.5 * PI / 180, jit = 1 + 0.04 * U(rng);
+    double rot = U(rng) * 3.0 * PI / 180, jit = 1 + 0.05 * U(rng); // 1.5 --> 3.0 degrees
     if (g.stretch) {                                              // fit sample to measured ink box
         double W = (g.ix1 - g.ix0) * S, H = (g.iy1 - g.iy0) * S;
         double sc = g.size * S / TEXT_EM * jit;                   // TEXT scale: keeps stroke width equal to body text
