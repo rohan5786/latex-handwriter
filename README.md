@@ -112,8 +112,6 @@ Big delimiters, `\int \sum \prod \sqrt` are stretched to an ink box measured fro
 their ends kept at text scale so the pen width matches body text. This assumes Computer Modern fonts from
 pdfLaTeX: they hang *below* their origin. Other fonts may need adjustments.
 
----
-
 ## limits
 - Computer Modern / pdfLaTeX output only (font names like CMR, CMMI, CMSY, CMEX are what `symbols.json` maps).
 - colors are not preserved (everything is drawn in the pen color), and `\cancel` / `\cancelto` render as black
@@ -122,4 +120,4 @@ pdfLaTeX: they hang *below* their origin. Other fonts may need adjustments.
 - spacing follows LaTeX's character widths, not the widths of your handwriting.
 - each sample is used whole, with random jitter only; more samples per symbol gives more natural variety.
 
-I choose to keep my actual pastes and scans out of git; it is up to your discretion.
+*NOTE: I choose to keep my actual pastes and scans out of Git; it is up to your discretion.*
