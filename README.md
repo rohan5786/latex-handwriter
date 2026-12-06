@@ -1,35 +1,125 @@
-# latex-handwriter
-Re-draw a LaTeX-compiled PDF into your own handwriting.
-Process map:
-    paper.pdf --extract_items.py--> items.tsv --build/render (C++)--> page PNGs --> out.pdf
+# tools/
 
-## Setup
-    pip install -r requirements.txt
-    make                      # fetches stb headers, builds build/render
+(current) pipeline overview:
 
-## 1. Collect samples (once)
-    python tools/make_sheet.py --tier 1 -o sheets/tier1      # print / ink over it
-    python tools/cut_sheet.py sheets/tier1.layout.json scans/p1.jpg ... -o samples --debug debug
-See tools/README.md. `symbols.json` lists every symbol and how PDF fonts map to them.
+    1. make_sheet.py   -> printable sample sheets (PDF + PNG pages + layout.json)
+    2. you write them in OneNote, export to PDF
+    3. cut_sheet.py    -> samples/<key>/NNN.png + meta.json
+    4. handwrite.sh    -> paper.pdf in your handwriting
+         extract_items.py -> messify.py -> build/render (C++) -> pngs_to_pdf.py
 
-## 2. Handwrite a PDF
+## setup
+
+    pip install -r requirements.txt     # pymupdf, opencv-python-headless, numpy
+    pip install pillow                  # only for tests/fake_samples.py
+    make                                # fetches the stb headers, builds build/render
+
+`make test`-style checks are listed under **Tests** at the bottom.
+
+---
+
+## i. make a sheet
+
+    python tools/make_sheet.py --tier 1 -o sheets/tier1      # or --tier 2 / --only int,sum
+    python tools/make_sheet.py --batch basics -o sheets/basics
+
+Writes `sheets/tier1.pdf` (print it, or insert as a OneNote printout and ink over it)
+and `sheets/tier1.layout.json`. Edit `n` in symbols.json, or pass `--n 5`, to change samples per symbol.
+
+## what I *recommend* you write:
+
+| Selector | What it is |
+|---|---|
+| `--tier 1` | Everything the first test PDF needed (letters, digits, core symbols, big operators, tall delimiters) |
+| `--tier 2` | Extras (rarely needed symbols). Don't do this all up front |
+| `--batch basics` | `f j z`, the remaining capitals, `× ÷ ± ≤ ≥ ≠ ≈ < >`, `! %`, degree circle, `\|`, `:` `;` |
+| `--batch greek_logic` | Greek (lower and upper), `∀ ∃ ∴ ∵`, `⟹ ⟺ ⟶ ⇒ ⇐` |
+| `--only a,b,c` | Any symbols by key (see `symbols.json`) |
+
+Cell hints printed on the sheet matter: **tall/display** cells (`\int`, big brackets) = write big;
+**accent** cells = only the accent; **radical (`sqrt`) = only the check mark, no overline**
+(the renderer draws the bar itself and pins the check mark's top-right end to it).
+
+*Note: The prime needs no samples of its own (it reuses your `prime` apostrophe).*
+
+## ii. write in OneNote
+1. `make_sheet.py` also writes `sheets/tier1-p1.png`, `-p2.png`, ... (one per sheet page).
+2. One OneNote page per sheet page: **Insert > Picture > From File** (or Pictures), then resize so the whole
+   sheet fits within one printed page, all four black corner squares visible.
+3. If you have it (desktop OneNote): right-click the picture > **Set Picture as Background**.
+4. **Draw** tab, black pen, medium thickness. Never use a highlighter or pale colors. Don't use Ink to Text/Math.
+   Don't touch the four corner squares.
+5. Capitals and digits reach the dashed cap line; letters sit on the solid baseline. Tall cells: write big.
+6. **File > Print > Microsoft Print to PDF** -> `scans/p1.pdf`. (File > Export > Page > PDF also works if offered.)
+   Each OneNote page must come out as exactly one PDF page.
+7. (*Optional*) dry run first: fill 2-3 cells on page 1, export, run step 3, check `debug/page1.png`.
+
+## iii. cut
+
+    python tools/cut_sheet.py sheets/tier1.layout.json scans/p1.pdf scans/p2.pdf scans/p3.pdf -o samples --debug debug
+
+Images (or an exported PDF) go in page order. Check `debug/pageN.png`: green outlines = ink found, red = empty. (*Note: I recommend doing this once for a sanity check.*)
+Re-scanning a page overwrites the same sample numbers, so you can fix single cells.
+Result: `samples/<key>/NNN.png` (black RGBA, alpha = ink) + `samples/<key>/meta.json`.
+
+meta.json fields: `baseline_px`/`cap_px` = line positions measured from the top of the tight crop;
+`em_px` = reference em size in pixels. Render scale = target_em_px / em_px.
+
+Each batch needs its own layout file: cut a batch's scans with *that batch's* `.layout.json`.
+
+## iv. handwrite a PDF
+
     tools/handwrite.sh paper.pdf out.pdf [samples_dir] [seed]
-Symbols with no samples are drawn as black boxes --- looks identical to `$\blacksquare$` in LaTeX (so similar in appearance that I seriously do not recommend you sampling `$\blacksquare$`) --- and listed on stderr (that then becomes your list of to-be sampled characters).
-Different seeds give different "takes". Extra renderer flags: `RENDER_ARGS="--xscale 1.1" tools/handwrite.sh ...`
-(`--xscale` widens ordinary glyphs: raise it if letters look gappy, lower it if they collide).
 
-`index_samples.py` (run automatically) calibrates glyph size from how you write digits, capitals and
-lowercase and prints a report. Read it to see how your handwriting compares to the sheet's guide lines.
+idea of how it runs: `extract_items.py` (PDF -> items.tsv) -> `index_samples.py` -> `messify.py` -> `build/render`
+(items + samples -> page PNGs) -> `pngs_to_pdf.py` (PNGs -> PDF).
 
-## Tests
-    python tests/roundtrip.py                      # sheet -> photo -> cut
-    bash tests/render_smoke.sh paper.pdf           # extract -> render, incl. missing-symbol fallback
+Environment knobs:
 
-## How placement works (src/render.cpp, tools/extract_items.py)
-- Normal glyph: sample scaled by font size / `em_px`, centered on the glyph's advance box, sitting on its baseline.
-- Tall glyph (`stretch` in symbols.json: big delimiters, `\int \sum \prod \sqrt`): the PDF's own boxes are font
-  boxes, not ink, and these glyphs hang below their origin, so the extractor rasterizes the page and measures the
-  tallest ink blob in the glyph's column; the sample is stretched to that box.
-- Lines (fraction bars, radical bars): wobbly pen strokes.
-- Radical sign: write only the check mark (no overline); it is scaled uniformly and pinned to the bar.
-- Matrix brackets (built from pieces) are merged into one tall bracket.
+| Variable | Effect |
+|---|---|
+| `MESS=1.5` | Layout messiness (0 = off, 1 = default, 2 = wild). See below |
+| `RENDER_ARGS="--xscale 1.1"` | Extra renderer flags. `--xscale` widens ordinary glyphs: raise it if letters look gappy, lower it if they collide |
+| `seed` (4th argument) | Different seed = a different "take" of the same page |
+
+### what `index_samples.py` does
+It runs automatically and **calibrates glyph size from how you actually write** digits, capitals and lowercase
+(comparing your ink heights to Computer Modern proportions), then prints a report like
+`digits/capitals: you write at 84% of the guide size`. Read it if the rendered text looks uniformly too big or small.
+
+## messification
+Runs between extraction and rendering (`MESS=...`). Each row of the page (an equation including its fraction
+numerators, bars and denominators) gets its own tilt, slow baseline wave, offset, horizontal shift and slight
+stretch; glyphs drift along the row so spacing varies; individual glyphs get small position/size noise; fraction
+bars tilt and bow; tall vertical dividers get a small rotation. 
+It works on `items.tsv`, so it is independent of the renderer. Real notebooks are left-aligned, so in LaTeX try `\documentclass[fleqn]{article}` plus `\raggedright`.
+
+### missing symbols
+Symbols with no samples render as **black boxes**, and the renderer lists them on stderr:
+
+- plain keys (`alpha`, `leq`): mapped, but you haven't written it. Make a sheet for it:
+  `python tools/make_sheet.py --only alpha,leq -o sheets/extra1`.
+- keys beginning with `?` (`?CMEX:U+0072`): the PDF contains a font/character that `symbols.json`
+  *does not* map yet. Add a `font_map` entry (and a symbol if new), or report it.
+
+### output size
+`pngs_to_pdf.py` saves with `deflate=True, garbage=3`. Without that, the PDF stores raw uncompressed pixels
+(~23 MB per page).
+*Note: Ghostscript is no longer needed.*
+
+### placement of tall glyphs (when something looks off)
+Big delimiters, `\int \sum \prod \sqrt` are stretched to an ink box measured from a raster of the PDF, with
+their ends kept at text scale so the pen width matches body text. This assumes Computer Modern fonts from
+pdfLaTeX: they hang *below* their origin. Other fonts may need adjustments.
+
+---
+
+## limits
+- Computer Modern / pdfLaTeX output only (font names like CMR, CMMI, CMSY, CMEX are what `symbols.json` maps).
+- colors are not preserved (everything is drawn in the pen color), and `\cancel` / `\cancelto` render as black
+  boxes. Avoid them or edit the LaTeX.
+- Unmapped: `\mapsto` (its tail glyph) and `\|` (U+2225).
+- spacing follows LaTeX's character widths, not the widths of your handwriting.
+- each sample is used whole, with random jitter only; more samples per symbol gives more natural variety.
+
+I choose to keep my actual pastes and scans out of git; it is up to your discretion.
