@@ -10,4 +10,4 @@ for p in a.pngs:
     pix = pymupdf.Pixmap(p)
     page = doc.new_page(width=pix.width / a.scale, height=pix.height / a.scale)
     page.insert_image(page.rect, filename=p)
-doc.save(a.out); print("wrote", a.out)
+doc.save(a.out, deflate=True, garbage=3); print("wrote", a.out)
