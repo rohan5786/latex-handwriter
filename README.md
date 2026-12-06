@@ -26,7 +26,7 @@
 Writes `sheets/tier1.pdf` (print it, or insert as a OneNote printout and ink over it)
 and `sheets/tier1.layout.json`. Edit `n` in symbols.json, or pass `--n 5`, to change samples per symbol.
 
-## what I *recommend* you write:
+## what to write (recommended):
 
 | Selector | What it is |
 |---|---|
