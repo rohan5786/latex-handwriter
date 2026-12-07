@@ -1,3 +1,5 @@
+***NOTE: This tool is meant for academically honest use only. I do not condone cheating.***
+
 # tools/
 
 (current) pipeline overview:
@@ -78,7 +80,7 @@ Environment knobs:
 
 | Variable | Effect |
 |---|---|
-| `MESS=1.5` | Layout messiness (0 = off, 1 = default, 2 = wild) *Note: I seriously do not recommend mess>2. It looks nuts.* See below |
+| `MESS=1.5` | Layout messiness (0 = off, 1 = default, 2 = wild). See below. (*Note: I seriously do not recommend mess>2. See examples/.*) |
 | `RENDER_ARGS="--xscale 1.1"` | Extra renderer flags. `--xscale` widens ordinary glyphs: raise it if letters look gappy, lower it if they collide |
 | `seed` (4th argument) | Different seed = a different "take" of the same page |
 
