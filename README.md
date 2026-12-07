@@ -44,7 +44,7 @@ Cell hints printed on the sheet matter: **tall/display** cells (`\int`, big brac
 
 ## ii. write in OneNote
 1. `make_sheet.py` also writes `sheets/tier1-p1.png`, `-p2.png`, ... (one per sheet page).
-2. One OneNote page per sheet page: **Insert > Picture > From File** (or Pictures), then resize so the whole
+2. **One OneNote sheet per page**: Insert > Picture > From File (or Pictures), then resize so the whole
    sheet fits within one printed page, all four black corner squares visible.
 3. If you have it (desktop OneNote): right-click the picture > **Set Picture as Background**.
 4. **Draw** tab, black pen, medium thickness. Never use a highlighter or pale colors. Don't use Ink to Text/Math.
@@ -115,8 +115,9 @@ pdfLaTeX: they hang *below* their origin. Other fonts may need adjustments.
 ## limits
 - Computer Modern / pdfLaTeX output only (font names like CMR, CMMI, CMSY, CMEX are what `symbols.json` maps).
 - colors are not preserved (everything is drawn in the pen color), and `\cancel` / `\cancelto` render as black
-  boxes. Avoid them or edit the LaTeX.
-- Unmapped: `\mapsto` (its tail glyph) and `\|` (U+2225).
+  boxes. for now, avoid them or edit the LaTeX.
+- italicized and heavily bolded fonts are sometimes not recognized and render as black boxes.
+- unmapped: `\mapsto` (its tail glyph) and `\|` (U+2225).
 - spacing follows LaTeX's character widths, not the widths of your handwriting.
 - each sample is used whole, with random jitter only; more samples per symbol gives more natural variety.
 
