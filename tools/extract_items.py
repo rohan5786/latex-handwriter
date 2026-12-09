@@ -192,9 +192,9 @@ def main():
                                      str(g["stretch"]), *ink, g["anchor"]]) + "\n")
             for x0, y0, x1, y1, t in lines:
                 out.write("\t".join(["L", f(x0), f(y0), f(x1), f(y1), f(t)]) + "\n")
-    print(f"wrote {a.out}")
+    print(f"Wrote {a.out}")
     if missing:
-        print("no sample mapping for (will render as black boxes):", file=sys.stderr)
+        print("No sample mapping for (will render as black boxes):", file=sys.stderr)
         for k, n in missing.most_common():
             print(f"  {k}  x{n}", file=sys.stderr)
 

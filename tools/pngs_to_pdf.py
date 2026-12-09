@@ -6,8 +6,11 @@ import argparse, pymupdf
 ap = argparse.ArgumentParser(); ap.add_argument("out"); ap.add_argument("pngs", nargs="+")
 ap.add_argument("--scale", type=float, default=4.0); a = ap.parse_args()
 doc = pymupdf.open()
+print("Writing to PDF:\n", a.out)
+
 for p in a.pngs:
     pix = pymupdf.Pixmap(p)
     page = doc.new_page(width=pix.width / a.scale, height=pix.height / a.scale)
     page.insert_image(page.rect, filename=p)
-doc.save(a.out, deflate=True, garbage=3); print("wrote", a.out)
+    print("[] ",end="",flush=True)
+doc.save(a.out, deflate=True, garbage=3); print("\n\nFinished writing to", a.out)

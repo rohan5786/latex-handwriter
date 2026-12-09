@@ -124,3 +124,5 @@ pdfLaTeX: they hang *below* their origin. Other fonts may need adjustments.
 - each sample is used whole, with random jitter only; more samples per symbol gives more natural variety.
 
 *NOTE: I choose to keep my actual pastes and scans out of Git; it is up to your discretion.*
+
+xournal++ pen settings for sheet making: min pressure 0.4 pressure mult 0.5

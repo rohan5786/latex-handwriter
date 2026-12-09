@@ -296,7 +296,11 @@ static void disc(Canvas &c, double cx, double cy, double r)
 
 static void wobbly_line(Canvas &c, const Line &l, double S, std::mt19937 &rng)
 {
+
     std::uniform_real_distribution<double> U(0, 1);
+
+    
+
     double x0 = l.x0 * S, y0 = l.y0 * S, x1 = l.x1 * S, y1 = l.y1 * S;
     double len = std::hypot(x1 - x0, y1 - y0);
     if (len < 1)
@@ -363,9 +367,6 @@ static void draw_glyph(Canvas &c, const Glyph &g, const Library &lib, double S, 
 static void write_png(const Canvas &c, const std::string &path, int notebookArgs[])
 {
     Canvas drawnBuf(c.w,c.h);
-
-
-    fprintf(stderr, "writing png, ink thickness %d",notebookArgs[6]);
    
     for (size_t i = 0; i < c.d.size(); i++){
         if (c.d[i]<=0.1f){
@@ -409,7 +410,7 @@ static void write_png(const Canvas &c, const std::string &path, int notebookArgs
 
     std::vector<unsigned char> rgb((size_t)c.w * c.h * 3);
 
-
+    int row = 0;
     for (size_t i = 0; i < c.d.size(); i++){
 
 
@@ -419,6 +420,15 @@ static void write_png(const Canvas &c, const std::string &path, int notebookArgs
         int pink[3] = {243, 183, 208};
         int blue[3] = {193, 212, 220};
 
+        int y = i/drawnBuf.w;
+        int x = (i-y*drawnBuf.w);
+        if (x==0){
+            row++;
+            if (row%64==0){
+                printf("|");
+                fflush(stdout);
+            }
+        }
 
         if (notebookArgs[0]!=0){
             int lthick = notebookArgs[1];
@@ -433,8 +443,6 @@ static void write_png(const Canvas &c, const std::string &path, int notebookArgs
 
 
            
-            int y = i/drawnBuf.w;
-            int x = (i-y*drawnBuf.w);
             //allows for a background image.
 
 
@@ -464,14 +472,20 @@ static void write_png(const Canvas &c, const std::string &path, int notebookArgs
 
     }
 
-
+    printf("\nWriting PNG...");
+    std::fflush(stdout);
     if (!stbi_write_png(path.c_str(), drawnBuf.w, drawnBuf.h, 3, rgb.data(), drawnBuf.w * 3))
         fprintf(stderr, "failed to write %s\n", path.c_str());
 }
 
+void title(){
+printf(" _         _____   __  __                            \n| |    __ |_   _|__\\ \\/ /                             \n| |   / _` || |/ _ \\\\  /                              \n| |__| (_| || |  __//  \\                              \n|_____\\__,_||_|\\___/_/\\_\\              _ _            \n| | | | __ _ _ __   __| |_      ___ __(_) |_ ___ _ __ \n| |_| |/ _` | '_ \\ / _` \\ \\ /\\ / / '__| | __/ _ \\ '__|\n|  _  | (_| | | | | (_| |\\ V  V /| |  | | ||  __/ |   \n|_| |_|\\__,_|_| |_|\\__,_| \\_/\\_/ |_|  |_|\\__\\___|_|   \n\n");
+}
 
 int main(int argc, char **argv)
 {
+    title();
+
     if (argc < 4)
     {
         fprintf(stderr, "usage: %s items.tsv samples_dir out_prefix [--scale 4] [--seed 1] [--xscale 1.0]\n", argv[0]);
@@ -535,17 +549,33 @@ int main(int argc, char **argv)
     std::vector<Page> pages = load_items(argv[1]);
     std::mt19937 rng(seed);
     std::map<std::string, int> missing;
+    int pagenum = 0;
     for (const Page &p : pages)
-    {
+    {   
+        pagenum++;
+        
+        printf("Page %d\n",pagenum);
+        
+        printf("Drawing glyphs...\n");
         Canvas c((int)std::ceil(p.w * S), (int)std::ceil(p.h * S));
-        for (const Line &l : p.lines)
+        for (const Line &l : p.lines){
+        
+    std::uniform_real_distribution<double> U(0, 1);
+
+    l.y1 += (U(rng)-0.5)*10;
+
             wobbly_line(c, l, S, rng);
-        for (const Glyph &g : p.glyphs)
+        }
+        for (const Glyph &g : p.glyphs){
             draw_glyph(c, g, lib, S, rng, missing);
+         //   printf("|");
+           // fflush(stdout);
+        }
         std::string out = std::string(argv[3]) + "-" + std::to_string(p.n) + ".png";
-       
+        
+        printf("Writing framebuffer:\n");
         write_png(c, out,nargs);
-        printf("wrote %s (%zu glyphs, %zu lines)\n", out.c_str(), p.glyphs.size(), p.lines.size());
+        printf("\nWrote %zu glyphs, %zu lines to %s\n\n",p.glyphs.size(), p.lines.size(), out.c_str());
     }
     if (!missing.empty())
     {

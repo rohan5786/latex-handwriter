@@ -183,7 +183,7 @@ def main():
             out.write(hdr)
             for it in items:
                 write_item(it, out)
-    print(f"messified {len(pages)} page(s), {total_rows} rows, messiness {a.messiness}, seed {a.seed}")
+    print(f"Messified {len(pages)} page(s), {total_rows} rows, messiness {a.messiness}, seed {a.seed}")
 
 
 if __name__ == "__main__":
