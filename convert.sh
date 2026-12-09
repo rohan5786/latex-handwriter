@@ -1,0 +1,1 @@
+MESS=1 RENDER_ARGS="--xscale 1.0 --scale 8 --ruled 1 --ruledthickness 10 --inkthickness 3 --yoff 420" tools/handwrite.sh "D:\MyProfile\Downloads\htest2.pdf" "D:\MyProfile\Desktop\out.pdf" samples 999999
