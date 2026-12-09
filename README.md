@@ -1,4 +1,4 @@
-***NOTE: This tool is meant for academically honest use only. I do not condone cheating.***
+***NOTE: This tool is meant for responsible use only.***
 
 # tools/
 
