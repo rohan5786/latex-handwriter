@@ -10,7 +10,7 @@ from pathlib import Path
 
 root = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(root / "tools"))
-import extract_items as ex                                  # noqa: E402
+from tools import extract_items as ex                                  # noqa: E402
 
 sym = json.load(open(root / "symbols.json", encoding="utf-8"))
 fmap = {(m["font"], m["char"]): m for m in sym["font_map"]}
