@@ -1,0 +1,14 @@
+\documentclass[fleqn]{article}
+\usepackage{amsmath,amssymb,amsfonts}
+\raggedright
+% Glyph-compatibility stress test: every font family / style the pipeline should handle.
+% Used by tests/test_compat.py (needs pdflatex); also handy to run by hand:
+%   pdflatex tests/compat.tex && tools/handwrite.sh compat.pdf out.pdf
+\begin{document}
+Plain: find first office fluff affix. Quotes: ``double'' and `single'. Dashes: 1--2 and a---b.\par
+Italic: \textit{italic text 123} \emph{emphasis} \textsl{slanted}\par
+Bold: \textbf{bold text 123} \textbf{\textit{bold italic}}\par
+Other: \texttt{typewriter} \textsf{sans} \textsc{Small Caps}\par
+Math: $\mathbf{v} + \boldsymbol{\alpha} + \mathit{abc} + \mathrm{sin}\, x + \mathcal{A}\mathcal{L} + \mathbb{R}\mathbb{Z} + \boldsymbol{+}$\par
+$\mathsf{M} + \mathtt{T} + \mathbf{x}$ \par
+\end{document}

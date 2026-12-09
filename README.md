@@ -81,7 +81,7 @@ Environment knobs:
 | Variable | Effect |
 |---|---|
 | `MESS=1.5` | Layout messiness (0 = off, 1 = default, 2 = wild). See below. (*Note: I seriously do not recommend mess>2. See examples/.*) |
-| `RENDER_ARGS="--xscale 1.1"` | Extra renderer flags. `--xscale` widens ordinary glyphs: raise it if letters look gappy, lower it if they collide |
+| `RENDER_ARGS="--xscale 1.1"` | Extra renderer flags. `--xscale` widens ordinary glyphs: raise it if letters look gappy, lower it if they collide. `--slant 0.14` = italic lean (0 = off), `--bold 1.0` = bold thickness multiplier (0 = off) |
 | `seed` (4th argument) | Different seed = a different "take" of the same page |
 
 ### what `index_samples.py` does
@@ -96,6 +96,21 @@ stretch; glyphs drift along the row so spacing varies; individual glyphs get sma
 bars tilt and bow; tall vertical dividers get a small rotation. 
 It works on `items.tsv`, so it is independent of the renderer. Real notebooks are left-aligned, so in LaTeX try `\documentclass[fleqn]{article}` plus `\raggedright`.
 
+### fonts & styles (italic, bold, ...)
+
+You do **not** need to write extra samples for these. `symbols.json` -> `font_aliases` maps a PDF font family onto one that is already mapped, plus a style flag, and the renderer reuses your normal samples:
+
+| LaTeX | PDF font | what you get |
+| --- | --- | --- |
+| `\textit` `\emph` `\textsl` `\mathit` | CMTI, CMSL | more slanted strokes (`--slant`) |
+| `\textbf` `\mathbf` `\boldsymbol` | CMBX, CMMIB, CMBSY | thicker strokes (`--bold`) |
+| `\textbf{\textit{..}}` | CMBXTI | both previously listed |
+| `\texttt` `\textsf` `\textsc` | CMTT, CMSS, CMCSC | no changes |
+| `\mathcal` `\mathbb{X}` | CMSY, MSBM |  capitals (`\mathbb{R,N,Z,Q,C}`) use their own samples |
+| `` ``quotes'' ``, `--`, `---` | CMR | ticks / minus signs stretched to width |
+
+To support another font family, add it to `font_aliases` (and any missing characters to `font_map`). The style travels in the 13th column of a `G` record in `items.tsv` (`-`, `b`, `i`, `bi`); older renderers just ignore it. If a key has no samples yet but has a `key_fallbacks` entry (e.g. `bb_z` -> `cap_z`), `handwrite.sh` substitutes it and prints a notice instead of drawing a black box. `python tests/test_compat.py` checks all of this (the end-to-end part needs `pdflatex`).
+
 ### missing symbols
 Symbols with no samples render as **black boxes**, and the renderer lists them on stderr:
 
@@ -109,7 +124,7 @@ Symbols with no samples render as **black boxes**, and the renderer lists them o
 (~23 MB per page).
 *Note: Ghostscript is no longer needed.*
 
-### placement of tall glyphs (when something looks off)
+## placement of tall glyphs (when something looks off)
 Big delimiters, `\int \sum \prod \sqrt` are stretched to an ink box measured from a raster of the PDF, with
 their ends kept at text scale so the pen width matches body text. This assumes Computer Modern fonts from
 pdfLaTeX: they hang *below* their origin. Other fonts may need adjustments.
@@ -118,7 +133,7 @@ pdfLaTeX: they hang *below* their origin. Other fonts may need adjustments.
 - Computer Modern / pdfLaTeX output only (font names like CMR, CMMI, CMSY, CMEX are what `symbols.json` maps).
 - colors are not preserved (everything is drawn in the pen color), and `\cancel` / `\cancelto` render as black
   boxes. for now, avoid them or edit the LaTeX.
-- italicized and heavily bolded fonts are sometimes not recognized and render as black boxes.
+- only Computer Modern families are known (CMR, CMTI, CMBX, ...). Other fonts (Latin Modern, Times, ...) render as black boxes until added to `font_aliases` / `font_map`.
 - unmapped: `\mapsto` (its tail glyph) and `\|` (U+2225).
 - spacing follows LaTeX's character widths, not the widths of your handwriting.
 - each sample is used whole, with random jitter only; more samples per symbol gives more natural variety.
