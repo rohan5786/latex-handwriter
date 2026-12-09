@@ -8,7 +8,8 @@
   "font_map extras: stretch=vertical -> stretched to ink box measured from the PDF raster; pad = horizontal search margin in pt (default 0.6); role = bracket piece merging.",
   "font_map anchor=topright: sample's top-right ink corner is pinned to the top-right of the measured box and scaled uniformly (used for the radical sign).",
   "batch: field on a symbol; make_sheet.py --batch NAME selects them. role=overlay: zero-width glyph (\\not slash) centered on the glyph it crosses.",
-  "font_map ink_em=[top,bottom]: glyph ink box = advance width x (top*size above origin .. bottom*size below), sample stretched to it. anchor=fitw: sample width fitted to the glyph advance (arrows). COMPOSITES in extract_items.py merge overlapping glyph pairs (=+arrowhead etc.)."
+  "font_map ink_em=[top,bottom]: glyph ink box = advance width x (top*size above origin .. bottom*size below), sample stretched to it. anchor=fitw: sample width fitted to the glyph advance (arrows). COMPOSITES in extract_items.py merge overlapping glyph pairs (=+arrowhead etc.).",
+  "font_map extras: repeat=N emits the key N times across the glyph's width (used for “ ”)."
  ],
  "symbols": [
   {
@@ -1556,6 +1557,84 @@
    "batch": "greek_logic"
   }
  ],
+ "font_aliases": {
+  "_notes": "A (family,char) with no direct font_map entry is looked up again as (to,char). style flags (b=bold, i=italic) go into the G record so the renderer can thicken/slant the SAME handwriting samples. Add a family here to support it; no new samples needed.",
+  "CMTI": {
+   "to": "CMR",
+   "style": "i"
+  },
+  "CMSL": {
+   "to": "CMR",
+   "style": "i"
+  },
+  "CMBX": {
+   "to": "CMR",
+   "style": "b"
+  },
+  "CMB": {
+   "to": "CMR",
+   "style": "b"
+  },
+  "CMBXTI": {
+   "to": "CMR",
+   "style": "bi"
+  },
+  "CMBXSL": {
+   "to": "CMR",
+   "style": "bi"
+  },
+  "CMMIB": {
+   "to": "CMMI",
+   "style": "b"
+  },
+  "CMBSY": {
+   "to": "CMSY",
+   "style": "b"
+  },
+  "CMTT": {
+   "to": "CMR"
+  },
+  "CMVTT": {
+   "to": "CMR"
+  },
+  "CMITT": {
+   "to": "CMR",
+   "style": "i"
+  },
+  "CMSLTT": {
+   "to": "CMR",
+   "style": "i"
+  },
+  "CMSS": {
+   "to": "CMR"
+  },
+  "CMSSI": {
+   "to": "CMR",
+   "style": "i"
+  },
+  "CMSSBX": {
+   "to": "CMR",
+   "style": "b"
+  },
+  "CMSSDC": {
+   "to": "CMR",
+   "style": "b"
+  },
+  "CMCSC": {
+   "to": "CMR"
+  },
+  "CMDUNH": {
+   "to": "CMR"
+  }
+ },
+ "key_fallbacks": {
+  "_notes": "If a key has no samples (not written yet) but a fallback key does, extract_items.py --samples <dir> substitutes it and prints a notice, instead of drawing a black box. Write the real samples with make_sheet.py --only <key>.",
+  "bb_c": "cap_c",
+  "bb_n": "cap_n",
+  "bb_q": "cap_q",
+  "bb_r": "cap_r",
+  "bb_z": "cap_z"
+ },
  "font_map": [
   {
    "font": "CMR",
@@ -2783,6 +2862,270 @@
    "key": "sqrt",
    "stretch": "vertical",
    "anchor": "topright"
+  },
+  {
+   "font": "CMR",
+   "char": "–",
+   "key": "minus",
+   "anchor": "fitw"
+  },
+  {
+   "font": "CMR",
+   "char": "—",
+   "key": "minus",
+   "anchor": "fitw"
+  },
+  {
+   "font": "CMR",
+   "char": "‘",
+   "key": "prime"
+  },
+  {
+   "font": "CMR",
+   "char": "“",
+   "key": "prime",
+   "repeat": 2
+  },
+  {
+   "font": "CMR",
+   "char": "”",
+   "key": "prime",
+   "repeat": 2
+  },
+  {
+   "font": "CMSY",
+   "char": "A",
+   "key": "cap_a"
+  },
+  {
+   "font": "MSBM",
+   "char": "A",
+   "key": "cap_a"
+  },
+  {
+   "font": "CMSY",
+   "char": "B",
+   "key": "cap_b"
+  },
+  {
+   "font": "MSBM",
+   "char": "B",
+   "key": "cap_b"
+  },
+  {
+   "font": "CMSY",
+   "char": "C",
+   "key": "cap_c"
+  },
+  {
+   "font": "CMSY",
+   "char": "D",
+   "key": "cap_d"
+  },
+  {
+   "font": "MSBM",
+   "char": "D",
+   "key": "cap_d"
+  },
+  {
+   "font": "CMSY",
+   "char": "E",
+   "key": "cap_e"
+  },
+  {
+   "font": "MSBM",
+   "char": "E",
+   "key": "cap_e"
+  },
+  {
+   "font": "CMSY",
+   "char": "F",
+   "key": "cap_f"
+  },
+  {
+   "font": "MSBM",
+   "char": "F",
+   "key": "cap_f"
+  },
+  {
+   "font": "CMSY",
+   "char": "G",
+   "key": "cap_g"
+  },
+  {
+   "font": "MSBM",
+   "char": "G",
+   "key": "cap_g"
+  },
+  {
+   "font": "CMSY",
+   "char": "H",
+   "key": "cap_h"
+  },
+  {
+   "font": "MSBM",
+   "char": "H",
+   "key": "cap_h"
+  },
+  {
+   "font": "CMSY",
+   "char": "I",
+   "key": "cap_i"
+  },
+  {
+   "font": "MSBM",
+   "char": "I",
+   "key": "cap_i"
+  },
+  {
+   "font": "CMSY",
+   "char": "J",
+   "key": "cap_j"
+  },
+  {
+   "font": "MSBM",
+   "char": "J",
+   "key": "cap_j"
+  },
+  {
+   "font": "CMSY",
+   "char": "K",
+   "key": "cap_k"
+  },
+  {
+   "font": "MSBM",
+   "char": "K",
+   "key": "cap_k"
+  },
+  {
+   "font": "CMSY",
+   "char": "L",
+   "key": "cap_l"
+  },
+  {
+   "font": "MSBM",
+   "char": "L",
+   "key": "cap_l"
+  },
+  {
+   "font": "CMSY",
+   "char": "M",
+   "key": "cap_m"
+  },
+  {
+   "font": "MSBM",
+   "char": "M",
+   "key": "cap_m"
+  },
+  {
+   "font": "CMSY",
+   "char": "N",
+   "key": "cap_n"
+  },
+  {
+   "font": "CMSY",
+   "char": "O",
+   "key": "cap_o"
+  },
+  {
+   "font": "MSBM",
+   "char": "O",
+   "key": "cap_o"
+  },
+  {
+   "font": "CMSY",
+   "char": "P",
+   "key": "cap_p"
+  },
+  {
+   "font": "MSBM",
+   "char": "P",
+   "key": "cap_p"
+  },
+  {
+   "font": "CMSY",
+   "char": "Q",
+   "key": "cap_q"
+  },
+  {
+   "font": "CMSY",
+   "char": "R",
+   "key": "cap_r"
+  },
+  {
+   "font": "CMSY",
+   "char": "S",
+   "key": "cap_s"
+  },
+  {
+   "font": "MSBM",
+   "char": "S",
+   "key": "cap_s"
+  },
+  {
+   "font": "CMSY",
+   "char": "T",
+   "key": "cap_t"
+  },
+  {
+   "font": "MSBM",
+   "char": "T",
+   "key": "cap_t"
+  },
+  {
+   "font": "CMSY",
+   "char": "U",
+   "key": "cap_u"
+  },
+  {
+   "font": "MSBM",
+   "char": "U",
+   "key": "cap_u"
+  },
+  {
+   "font": "CMSY",
+   "char": "V",
+   "key": "cap_v"
+  },
+  {
+   "font": "MSBM",
+   "char": "V",
+   "key": "cap_v"
+  },
+  {
+   "font": "CMSY",
+   "char": "W",
+   "key": "cap_w"
+  },
+  {
+   "font": "MSBM",
+   "char": "W",
+   "key": "cap_w"
+  },
+  {
+   "font": "CMSY",
+   "char": "X",
+   "key": "cap_x"
+  },
+  {
+   "font": "MSBM",
+   "char": "X",
+   "key": "cap_x"
+  },
+  {
+   "font": "CMSY",
+   "char": "Y",
+   "key": "cap_y"
+  },
+  {
+   "font": "MSBM",
+   "char": "Y",
+   "key": "cap_y"
+  },
+  {
+   "font": "CMSY",
+   "char": "Z",
+   "key": "cap_z"
   }
  ]
 }

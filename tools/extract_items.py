@@ -3,11 +3,14 @@
 
 Records (tab-separated; coordinates in PDF points, y grows downward):
   PAGE  n  width  height
-  G  key  x  y  size  advance  stretch  ix0  iy0  ix1  iy1  anchor
+  G  key  x  y  size  advance  stretch  ix0  iy0  ix1  iy1  anchor  style
        x,y = glyph origin (left end of the baseline). stretch = 1 if the sample
        should be stretched to the ink box (ix0..iy1, measured from the page
        raster); otherwise ix* are '-'. Unmapped glyphs get key  ?FONT:U+XXXX
        and are drawn as black boxes by the renderer.
+       style = '-' or flags  b (bold) / i (italic), from symbols.json "font_aliases":
+       \textbf, \textit, \boldsymbol ... reuse the SAME handwriting samples; the renderer
+       thickens (b) or slants (i) them. Old renderers ignore this column.
   L  x0  y0  x1  y1  thickness        a drawn line (fraction bar, radical bar, ...)
 
 Usage:  python tools/extract_items.py paper.pdf -o items.tsv [--symbols symbols.json]
@@ -17,6 +20,7 @@ import collections
 import json
 import re
 import sys
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -27,6 +31,21 @@ SELECTORS = range(0xFE00, 0xFE10)      # variation selectors: CMEX size-variant 
 
 def family(font):
     return re.sub(r"\d+$", "", font)   # CMR10 -> CMR
+
+
+def resolve(fmap, aliases, fam, c):
+    """(PDF font family, char) -> (font_map entry or None, style flags).
+    Direct entry wins; otherwise the family's alias (CMBX -> CMR, CMTI -> CMR, CMMIB -> CMMI ...)
+    is tried and its style flags (b / i) are returned so the renderer can bold / slant."""
+    m = fmap.get((fam, c))
+    if m is not None:
+        return m, ""
+    a = aliases.get(fam)
+    if a:
+        m = fmap.get((a["to"], c))
+        if m is not None:
+            return m, a.get("style", "")
+    return None, ""
 
 
 def ink_box(img, ppp, x0, x1, ya, yb, pad=0.6, thr=160):
@@ -69,6 +88,41 @@ COMPOSITES = [(("CMR", "="), ("CMSY", "\u21d2"), "implies"),
               (("CMSY", "\u2212"), ("CMSY", "\u2192"), "longrightarrow")]
 
 
+# TeX's f-ligatures are ONE glyph, but pymupdf reports its letters separately: the first letter carries the
+# whole ligature's width and the rest sit at the glyph's END, on top of the next real letter ("find" ->
+# f(adv 5.6) i@end c@end ...). Spread such a cluster evenly across the ligature's width.
+LIGATURE_TAILS = {("f",): ("f", "i", "l"), ("f", "f"): ("i", "l")}       # f+{f,i,l}, ff+{i,l}
+
+
+def split_ligatures(glyphs):
+    i = 0
+    while i < len(glyphs):
+        g = glyphs[i]
+        if g["key"] == "f" and g["adv"] > 0.45 * g["size"]:                # a lone CM 'f' is <= 0.36 em wide
+            end, cl = g["x"] + g["adv"], [g]
+            while i + len(cl) < len(glyphs) and len(cl) < 3:
+                nx, tail = glyphs[i + len(cl)], tuple(c["key"] for c in cl)
+                if abs(nx["x"] - end) > 0.3 or abs(nx["y"] - g["y"]) > 0.5 or nx["key"] not in LIGATURE_TAILS.get(tail, ()):
+                    break
+                cl.append(nx)
+            if len(cl) > 1:
+                w = g["adv"] / len(cl)
+                for k, c in enumerate(cl):
+                    c["x"], c["adv"] = g["x"] + k * w, w
+            i += len(cl)
+        else:
+            i += 1
+    return glyphs
+
+
+def apply_fallbacks(glyphs, have, fallbacks, used):
+    for g in glyphs:
+        fb = fallbacks.get(g["key"])
+        if fb and g["key"] not in have and fb in have and not g["stretch"]:
+            used[(g["key"], fb)] += 1
+            g["key"] = fb
+
+
 def merge_composites(glyphs, fams):
     out, i = [], 0
     while i < len(glyphs):
@@ -88,7 +142,7 @@ def merge_composites(glyphs, fams):
     return out
 
 
-def extract_page(page, fmap, dpi, missing):
+def extract_page(page, fmap, aliases, dpi, missing):
     ppp = dpi / 72
     pix = page.get_pixmap(dpi=dpi, colorspace=pymupdf.csGRAY)
     img = np.frombuffer(pix.samples, np.uint8).reshape(pix.h, pix.w).copy()
@@ -108,10 +162,10 @@ def extract_page(page, fmap, dpi, missing):
                     if c == " " or ord(c) in SELECTORS:
                         continue
                     x0, _, x1, _ = ch["bbox"]
-                    m = fmap.get((fam, c))
+                    m, style = resolve(fmap, aliases, fam, c)
                     g = {"x": ch["origin"][0], "y": ch["origin"][1], "size": s["size"],
                          "adv": x1 - x0, "x0": x0, "x1": x1, "ink": None, "role": None, "stretch": 0,
-                         "anchor": "center"}
+                         "anchor": "center", "style": style}
                     if m is None:
                         g["key"] = f"?{fam}:U+{ord(c):04X}"
                         missing[g["key"]] += 1
@@ -128,10 +182,13 @@ def extract_page(page, fmap, dpi, missing):
                             g["ink"] = ink_box(img, ppp, x0, x1, g["y"] - up * s["size"], g["y"] + down * s["size"], m.get("pad", 0.6))
                             if g["ink"] is None:
                                 g["stretch"] = 0
-                    glyphs.append(g)
-                    fams[id(g)] = (fam, c)
+                    n = (m or {}).get("repeat", 1)                  # e.g. \u201c = two ticks across one glyph's width
+                    for i in range(n):
+                        gi = g if n == 1 else dict(g, x=g["x"] + i * g["adv"] / n, adv=g["adv"] / n)
+                        glyphs.append(gi)
+                        fams[id(gi)] = (fam, c)
 
-    glyphs = merge_composites(glyphs, fams)
+    glyphs = merge_composites(split_ligatures(glyphs), fams)
 
     # Zero-width accents (\vec) share an origin with the letter they sit on: borrow its width.
     for i, g in enumerate(glyphs):
@@ -177,22 +234,32 @@ def main():
     ap.add_argument("-o", "--out", default="items.tsv")
     ap.add_argument("--symbols", default="symbols.json")
     ap.add_argument("--dpi", type=int, default=400, help="raster dpi used only to measure tall glyphs")
+    ap.add_argument("--samples", help="samples dir: keys with no samples fall back via symbols.json key_fallbacks (e.g. bb_z -> cap_z)")
     a = ap.parse_args()
 
-    fmap = {(m["font"], m["char"]): m for m in json.load(open(a.symbols, encoding="utf-8"))["font_map"]}
+    sym = json.load(open(a.symbols, encoding="utf-8"))
+    fmap = {(m["font"], m["char"]): m for m in sym["font_map"]}
+    aliases = {k: v for k, v in sym.get("font_aliases", {}).items() if isinstance(v, dict)}
+    fallbacks = {k: v for k, v in sym.get("key_fallbacks", {}).items() if isinstance(v, str) and not k.startswith("_")}
+    have = {d.name for d in Path(a.samples).iterdir() if d.is_dir() and any(d.glob("*.png"))} if a.samples else set()
+    used = collections.Counter()
     missing = collections.Counter()
     f = lambda v: f"{v:.3f}"
     with open(a.out, "w", encoding="utf-8") as out:
         for pn, page in enumerate(pymupdf.open(a.pdf), 1):
-            w, h, glyphs, lines = extract_page(page, fmap, a.dpi, missing)
+            w, h, glyphs, lines = extract_page(page, fmap, aliases, a.dpi, missing)
+            if have:
+                apply_fallbacks(glyphs, have, fallbacks, used)
             out.write(f"PAGE\t{pn}\t{f(w)}\t{f(h)}\n")
             for g in glyphs:
                 ink = [f(v) for v in g["ink"]] if g["stretch"] else ["-"] * 4
                 out.write("\t".join(["G", g["key"], f(g["x"]), f(g["y"]), f(g["size"]), f(g["adv"]),
-                                     str(g["stretch"]), *ink, g["anchor"]]) + "\n")
+                                     str(g["stretch"]), *ink, g["anchor"], g.get("style") or "-"]) + "\n")
             for x0, y0, x1, y1, t in lines:
                 out.write("\t".join(["L", f(x0), f(y0), f(x1), f(y1), f(t)]) + "\n")
     print(f"wrote {a.out}")
+    for (k, fb), n in used.most_common():
+        print(f"no samples for '{k}' yet: drew '{fb}' instead (x{n}); write it with  make_sheet.py --only {k}", file=sys.stderr)
     if missing:
         print("no sample mapping for (will render as black boxes):", file=sys.stderr)
         for k, n in missing.most_common():

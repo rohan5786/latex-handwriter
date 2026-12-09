@@ -11,7 +11,7 @@ samples="${3:-$root/samples}"; seed="${4:-1}"; scale=4
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 
-python3 "$root/tools/extract_items.py" "$in" -o "$tmp/items.tsv" --symbols "$root/symbols.json"
+python3 "$root/tools/extract_items.py" "$in" -o "$tmp/items.tsv" --symbols "$root/symbols.json" --samples "$samples"
 python3 "$root/tools/index_samples.py" "$samples"
 python3 "$root/tools/messify.py" "$tmp/items.tsv" "$tmp/items_messy.tsv" --messiness "${MESS:-1}" --seed "$seed"
 "$root/build/render" "$tmp/items_messy.tsv" "$samples" "$tmp/page" --scale "$scale" --seed "$seed" ${RENDER_ARGS:-}

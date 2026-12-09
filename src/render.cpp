@@ -1,6 +1,6 @@
 // render.cpp -- items.tsv + samples/ -> handwritten page PNGs.
 //
-//   build/render items.tsv samples_dir out_prefix [--scale 4] [--seed 1] [--xscale 1.0]
+//   build/render items.tsv samples_dir out_prefix [--scale 4] [--seed 1] [--xscale 1.0] [--slant 0.14] [--bold 1.0]
 //
 // Writes out_prefix-1.png, out_prefix-2.png, ...   (--scale = pixels per PDF point)
 //
@@ -38,9 +38,11 @@ struct Sample {                                  // one handwritten glyph image
 };
 using Library = std::map<std::string, std::vector<Sample>>;
 
-struct Glyph { std::string key; double x, y, size, adv; bool stretch; double ix0, iy0, ix1, iy1; std::string anchor; };
+struct Glyph { std::string key; double x, y, size, adv; bool stretch; double ix0, iy0, ix1, iy1; std::string anchor, style; };
 static double TEXT_EM = 100;                      // px: em of ordinary handwriting (from digits), for stroke-consistent stretching
 static double XSCALE = 1.0;                       // --xscale: widen/narrow ordinary glyphs
+static double SLANT  = 0.14;                      // --slant: shear for italic ('i') glyphs, tan(angle); 0 = off
+static double BOLD   = 1.0;                       // --bold: stroke-thickening multiplier for bold ('b') glyphs; 0 = off
 struct Line  { double x0, y0, x1, y1, t; };
 struct Page  { int n = 0; double w = 0, h = 0; std::vector<Glyph> glyphs; std::vector<Line> lines; };
 
@@ -89,7 +91,8 @@ static std::vector<Page> load_items(const std::string& path) {
             pages.back().w = atof(c[2].c_str()); pages.back().h = atof(c[3].c_str());
         } else if (c[0] == "G" && c.size() >= 11 && !pages.empty()) {
             Glyph g{c[1], atof(c[2].c_str()), atof(c[3].c_str()), atof(c[4].c_str()), atof(c[5].c_str()),
-                    c[6] == "1", 0, 0, 0, 0, c.size() > 11 ? c[11] : std::string("center")};
+                    c[6] == "1", 0, 0, 0, 0, c.size() > 11 ? c[11] : std::string("center"),
+                    c.size() > 12 && c[12] != "-" ? c[12] : std::string()};
             if (g.stretch) { g.ix0 = atof(c[7].c_str()); g.iy0 = atof(c[8].c_str());
                              g.ix1 = atof(c[9].c_str()); g.iy1 = atof(c[10].c_str()); }
             pages.back().glyphs.push_back(g);
@@ -113,8 +116,10 @@ static float bilinear(const Sample& s, double x, double y) {
 }
 
 // Draw sample so its point (ax, ay) lands on canvas (dx, dy); scaled (sx, sy), rotated by rot.
+// skew > 0 leans the glyph right (italic) by shearing about its anchor; bold > 0 thickens strokes by that many
+// canvas pixels (max over a ring of offsets = a cheap dilation of the alpha mask).
 static void stamp(Canvas& c, const Sample& s, double ax, double ay, double dx, double dy,
-                  double sx, double sy, double rot) {
+                  double sx, double sy, double rot, double skew = 0, double bold = 0) {
     double cs = std::cos(rot), sn = std::sin(rot);
     double minx = 1e18, miny = 1e18, maxx = -1e18, maxy = -1e18;
     for (int i = 0; i < 4; i++) {                              // bounding box of the transformed image
@@ -123,17 +128,26 @@ static void stamp(Canvas& c, const Sample& s, double ax, double ay, double dx, d
         double qx = dx + cs * u - sn * v, qy = dy + sn * u + cs * v;
         minx = std::min(minx, qx); maxx = std::max(maxx, qx); miny = std::min(miny, qy); maxy = std::max(maxy, qy);
     }
-    int x0 = std::max(0, (int)std::floor(minx) - 1), x1 = std::min(c.w - 1, (int)std::ceil(maxx) + 1);
-    int y0 = std::max(0, (int)std::floor(miny) - 1), y1 = std::min(c.h - 1, (int)std::ceil(maxy) + 1);
+    double padx = std::abs(skew) * (maxy - miny) + bold, pady = bold;      // room for the shear / thicker strokes
+    int x0 = std::max(0, (int)std::floor(minx - padx) - 1), x1 = std::min(c.w - 1, (int)std::ceil(maxx + padx) + 1);
+    int y0 = std::max(0, (int)std::floor(miny - pady) - 1), y1 = std::min(c.h - 1, (int)std::ceil(maxy + pady) + 1);
     int k = std::clamp((int)std::ceil(1.0 / std::min(sx, sy)), 1, 6);   // supersample when shrinking
+    static const double RING[9][2] = {{0,0},{1,0},{-1,0},{0,1},{0,-1},{.7071,.7071},{-.7071,.7071},{.7071,-.7071},{-.7071,-.7071}};
+    int no = bold > 0 ? 9 : 1;
     for (int y = y0; y <= y1; y++)
         for (int x = x0; x <= x1; x++) {
             float acc = 0;
             for (int j = 0; j < k; j++)
                 for (int i = 0; i < k; i++) {
-                    double X = x + (i + 0.5) / k - dx, Y = y + (j + 0.5) / k - dy;       // inverse transform
-                    double px = ax + (cs * X + sn * Y) / sx, py = ay + (-sn * X + cs * Y) / sy;
-                    acc += bilinear(s, px - 0.5, py - 0.5);
+                    float best = 0;
+                    for (int o = 0; o < no; o++) {
+                        double Y = y + (j + 0.5) / k - dy + RING[o][1] * bold;
+                        double X = x + (i + 0.5) / k - dx + RING[o][0] * bold;
+                        X += skew * Y;                                                       // italic: up (Y < 0) leans right
+                        double px = ax + (cs * X + sn * Y) / sx, py = ay + (-sn * X + cs * Y) / sy;   // inverse transform
+                        best = std::max(best, bilinear(s, px - 0.5, py - 0.5));
+                    }
+                    acc += best;
                 }
             float a = acc / (k * k) * PEN_OPACITY;
             if (a > 0) { float& d = c.d[(size_t)y * c.w + x]; d = 1 - (1 - d) * (1 - a); }  // overlapping ink darkens
@@ -230,7 +244,9 @@ static void draw_glyph(Canvas& c, const Glyph& g, const Library& lib, double S, 
         double cx = (g.x + adv / 2 + 0.03 * g.size * U(rng)) * S;
         double by = (g.y + 0.03 * g.size * U(rng)) * S;
         double sx = g.anchor == "fitw" ? 0.96 * adv * S / s.w * jit : sc * XSCALE;   // arrows: fit width to the glyph
-        stamp(c, s, s.w / 2.0, s.baseline, cx, by, sx, sc, rot);
+        double skew = g.style.find('i') != std::string::npos ? SLANT : 0;
+        double bold = g.style.find('b') != std::string::npos ? BOLD * 0.02 * g.size * S : 0;
+        stamp(c, s, s.w / 2.0, s.baseline, cx, by, sx, sc, rot, skew, bold);
     }
 }
 
@@ -242,12 +258,14 @@ static void write_png(const Canvas& c, const std::string& path) {
 }
 
 int main(int argc, char** argv) {
-    if (argc < 4) { fprintf(stderr, "usage: %s items.tsv samples_dir out_prefix [--scale 4] [--seed 1] [--xscale 1.0]\n", argv[0]); return 2; }
+    if (argc < 4) { fprintf(stderr, "usage: %s items.tsv samples_dir out_prefix [--scale 4] [--seed 1] [--xscale 1.0] [--slant 0.14] [--bold 1.0]\n", argv[0]); return 2; }
     double S = 4; unsigned seed = 1;
     for (int i = 4; i + 1 < argc; i += 2) {
         if (std::string(argv[i]) == "--scale") S = atof(argv[i + 1]);
         else if (std::string(argv[i]) == "--seed") seed = (unsigned)atoi(argv[i + 1]);
         else if (std::string(argv[i]) == "--xscale") XSCALE = atof(argv[i + 1]);
+        else if (std::string(argv[i]) == "--slant") SLANT = atof(argv[i + 1]);
+        else if (std::string(argv[i]) == "--bold") BOLD = atof(argv[i + 1]);
     }
     Library lib = load_library(argv[2]);
     { double sum = 0; int n = 0;                                  // text em = average em of the digit samples
