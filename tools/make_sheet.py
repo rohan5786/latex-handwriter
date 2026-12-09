@@ -127,7 +127,7 @@ def main():
 
     cols = int((X1 - X0 - LABEL_W + COL_GAP) // (CELL_W + COL_GAP))
     if max(s["n"] for s in syms) > cols * 2:
-        print(f"note: some symbols need more than 2 rows (cells per row = {cols})")
+        print(f"Note: some symbols need more than 2 rows (cells per row = {cols})")
     pages = plan(syms, cols)
 
     out = Path(a.out)

@@ -34,6 +34,6 @@ for r in rows:
 
 lines = ["\t".join(map(str, [r["key"], r["file"], r["w"], r["h"], r["baseline_px"], r["cap_px"], r["em_px"]])) for r in rows]
 (root / "index.tsv").write_text("\n".join(lines) + "\n")
-print(f"{len(rows)} samples indexed -> {root / 'index.tsv'}")
-if em_dc and guide: print(f"  digits/capitals: you write at {100 * guide / em_dc:.0f}% of the guide size (em {em_dc:.0f}px vs {guide:.0f}px)")
-if em_lo and guide: print(f"  lowercase: x-height implies em {em_lo:.0f}px ({100 * em_lo / em_dc:.0f}% of the cap-based em)" if em_dc else f"  lowercase em {em_lo:.0f}px")
+print(f"{len(rows)} Samples indexed -> {root / 'index.tsv'}")
+if em_dc and guide: print(f"  Digits/capitals: you write at {100 * guide / em_dc:.0f}% of the guide size (em {em_dc:.0f}px vs {guide:.0f}px)")
+if em_lo and guide: print(f"  Lowercase: x-height implies em {em_lo:.0f}px ({100 * em_lo / em_dc:.0f}% of the cap-based em)" if em_dc else f"  lowercase em {em_lo:.0f}px")

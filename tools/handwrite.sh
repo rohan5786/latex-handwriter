@@ -7,7 +7,7 @@ root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 in="${1:?usage: handwrite.sh paper.pdf out.pdf [samples_dir] [seed]}"; out="${2:?missing out.pdf}"
 samples="${3:-$root/samples}"; seed="${4:-1}"; scale=4
 
-[[ -x "$root/build/render" ]] || { echo "build first: make" >&2; exit 2; }
+[[ -x "$root/build/render" ]] || { echo "Build first: make" >&2; exit 2; }
 
 tmp="$(mktemp -d)"; trap 'rm -rf "$tmp"' EXIT
 

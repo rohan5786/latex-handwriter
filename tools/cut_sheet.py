@@ -115,7 +115,7 @@ def main():
     lay = json.load(open(a.layout))
     imgs = load_pages(a.pages, a.dpi)
     if len(imgs) != len(lay["pages"]):
-        print(f"warning: layout has {len(lay['pages'])} pages, got {len(imgs)} images")
+        print(f"Warning: layout has {len(lay['pages'])} pages, got {len(imgs)} images")
     out = Path(a.out)
     dst_pts = np.float32([[lay["fiducials"][k][0] * a.ppp, lay["fiducials"][k][1] * a.ppp]
                           for k in ("tl", "tr", "bl", "br")])
@@ -126,7 +126,7 @@ def main():
     for pi, (img, pg) in enumerate(zip(imgs, lay["pages"]), 1):
         fid = find_fiducials(img)
         if fid is None:
-            print(f"page {pi}: could not find the 4 corner squares; skipped "
+            print(f"Page {pi}: could not find the 4 corner squares; skipped "
                   "(is the whole page visible, and the photo roughly upright?)")
             continue
         M = cv2.getPerspectiveTransform(np.float32([fid[k] for k in ("tl", "tr", "bl", "br")]), dst_pts)
@@ -162,9 +162,9 @@ def main():
         old = json.load(open(mp)) if mp.exists() else {"key": key, "samples": {}}
         old["samples"].update(entries)
         json.dump(old, open(mp, "w"), indent=1)
-    print(f"saved {saved} samples, {len(empty)} empty cells")
+    print(f"Saved {saved} samples, {len(empty)} empty cells")
     if empty:
-        print("empty:", " ".join(empty[:40]) + (" ..." if len(empty) > 40 else ""))
+        print("Empty:", " ".join(empty[:40]) + (" ..." if len(empty) > 40 else ""))
 
 
 if __name__ == "__main__":

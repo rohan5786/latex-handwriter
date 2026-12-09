@@ -261,7 +261,7 @@ def main():
     for (k, fb), n in used.most_common():
         print(f"no samples for '{k}' yet: drew '{fb}' instead (x{n}); write it with  make_sheet.py --only {k}", file=sys.stderr)
     if missing:
-        print("no sample mapping for (will render as black boxes):", file=sys.stderr)
+        print("No sample mapping for (will render as black boxes):", file=sys.stderr)
         for k, n in missing.most_common():
             print(f"  {k}  x{n}", file=sys.stderr)
 
