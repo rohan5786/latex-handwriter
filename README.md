@@ -1,7 +1,6 @@
 ***NOTE: This tool is meant for responsible use only.***
 
 # tools/
-
 (current) pipeline overview:
 
     1. make_sheet.py   -> printable sample sheets (PDF + PNG pages + layout.json)
@@ -54,7 +53,8 @@ Cell hints printed on the sheet matter: **tall/display** cells (`\int`, big brac
 5. Capitals and digits reach the dashed cap line; letters sit on the solid baseline. Tall cells: write big.
 6. **File > Print > Microsoft Print to PDF** -> `scans/p1.pdf`. (File > Export > Page > PDF also works if offered.)
    Each OneNote page must come out as exactly one PDF page.
-7. (*Optional*) dry run first: fill 2-3 cells on page 1, export, run step 3, check `debug/page1.png`.
+7. (*Optional, but recommended*) dry run first: fill 2-3 cells on page 1, export, run step 3, check `debug/page1.png`
+8. (*Recommended*) write your samples with relatively thin strokes. the `--inkthickness <N>` option always allows for *thicker* strokes, but never *thinner* (given N=0 is the trivial 'default' thickness).
 
 ## iii. cut
 
@@ -129,7 +129,7 @@ Big delimiters, `\int \sum \prod \sqrt` are stretched to an ink box measured fro
 their ends kept at text scale so the pen width matches body text. This assumes Computer Modern fonts from
 pdfLaTeX: they hang *below* their origin. Other fonts may need adjustments.
 
-## limits
+## limits and other notes
 - Computer Modern / pdfLaTeX output only (font names like CMR, CMMI, CMSY, CMEX are what `symbols.json` maps).
 - colors are not preserved (everything is drawn in the pen color), and `\cancel` / `\cancelto` render as black
   boxes. for now, avoid them or edit the LaTeX.
@@ -137,7 +137,7 @@ pdfLaTeX: they hang *below* their origin. Other fonts may need adjustments.
 - unmapped: `\mapsto` (its tail glyph) and `\|` (U+2225).
 - spacing follows LaTeX's character widths, not the widths of your handwriting.
 - each sample is used whole, with random jitter only; more samples per symbol gives more natural variety.
-
+- xournal++ pen settings for sheet making: min pressure 0.4 pressure mult 0.5
+- currently only supports a set notebook background if the `--ruled 1` option is passed to `RENDER_ARGS="..."`.
 *NOTE: I choose to keep my actual pastes and scans out of Git; it is up to your discretion.*
 
-xournal++ pen settings for sheet making: min pressure 0.4 pressure mult 0.5
