@@ -1,0 +1,27 @@
+% Alignment test for tex/notebook.sty. tests/test_paper.py replaces PAPER with each paper name.
+\documentclass[fleqn]{article}
+\usepackage{amsmath,amssymb}
+\usepackage[PAPER]{notebook}
+\notebooktitle{Physics 101 --- Problem Set 4}
+\begin{document}
+\textbf{Problem 1.} A particle of mass $m$ moves under the potential $V(x)=\tfrac12 kx^2$. Find the period of small oscillations and show that it does not depend on the amplitude of the motion at all, which is the special property of the harmonic oscillator.
+
+\textit{Solution.} Newton's second law gives
+\[ m\ddot{x} = -\frac{dV}{dx} = -kx. \]
+Hence $\omega = \sqrt{k/m}$ and the period is
+\begin{align*}
+T &= \frac{2\pi}{\omega} = 2\pi\sqrt{\frac{m}{k}} \\
+  &= 2\pi\sqrt{\frac{m}{k}}.
+\end{align*}
+This is independent of the amplitude $A$, as claimed. Now consider a second problem where we add friction and the equation of motion changes in an essential way.
+
+\textbf{Problem 2.} Compute $\displaystyle\int_0^1 x^2\,dx = \frac13$ and then sum $\sum_{n=1}^{N} n = \frac{N(N+1)}{2}$ for large $N$.
+
+Some more text so the page fills and breaks onto a second page, with several lines of ordinary handwriting to check alignment over a long stretch of the page. Some more text so the page fills and breaks onto a second page, with several lines of ordinary handwriting to check alignment over a long stretch of the page. Some more text so the page fills and breaks onto a second page, with several lines of ordinary handwriting to check alignment over a long stretch of the page. Some more text so the page fills and breaks onto a second page, with several lines of ordinary handwriting to check alignment over a long stretch of the page.
+
+\[ e^{i\pi}+1=0 \]
+Text after a display equation, to see whether the following lines are still on the grid or have drifted by a fraction of the pitch.
+
+\[ \int_{-\infty}^{\infty} e^{-x^2}\,dx = \sqrt{\pi} \]
+Text after another display. Text after another display. Text after another display. Text after another display. Text after another display. Text after another display. Text after another display.
+\end{document}

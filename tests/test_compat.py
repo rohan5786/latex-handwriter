@@ -38,6 +38,8 @@ for fam, c, want in [("CMR", "a", ("a", "")),                  # direct entry: u
                      ("CMR", "\u2014", ("minus", "")),
                      ("NOPE", "a", (None, "")), ("CMTI", "\u0001", (None, ""))]:
     check(f"resolve {fam} {c!r} -> {want}", res(fam, c) == want, f"got {res(fam, c)}")
+check("ddot = dot_accent x2", fmap[("CMR", "\u00a8")].get("repeat") == 2 and fmap[("CMR", "\u00a8")]["key"] == "dot_accent")
+check("display/text integral+sum codes mapped", all(res("CMEX", c)[0] == k for c, k in [("Z", "int"), ("R", "int"), ("P", "sum"), ("X", "sum")]))
 check("double quote repeats twice", fmap[("CMR", "\u201c")].get("repeat") == 2)
 
 
@@ -69,11 +71,15 @@ used = Counter()
 ex.apply_fallbacks([g1, g2, g3], {"cap_z", "cap_n", "bb_r"}, {"bb_z": "cap_z", "bb_r": "cap_r", "bb_n": "cap_q"}, used)
 check("fallback only when key missing AND fallback exists", (g1["key"], g2["key"], g3["key"]) == ("cap_z", "bb_r", "bb_n"))
 
+NO_ADVANCE = {m["key"] for m in sym["font_map"] if m.get("role") in ("accent", "overlay")}    # sit ON a letter by design
+
+
 def pileups(rows):
     """Consecutive visible glyphs on one baseline must advance in x. Ligature letters stacked on the next
     real letter (the pre-fix 'find' -> f i@same-x c@same-x) show up here."""
     return [(a[1], b[1], a[2]) for a, b in zip(rows, rows[1:])
-            if abs(float(a[3]) - float(b[3])) < 0.5 and float(a[5]) > 0 and float(b[5]) > 0 and float(b[2]) - float(a[2]) < 0.2]
+            if abs(float(a[3]) - float(b[3])) < 0.5 and float(a[5]) > 0 and float(b[5]) > 0 and float(b[2]) - float(a[2]) < 0.2
+            and a[1] not in NO_ADVANCE and b[1] not in NO_ADVANCE]
 
 
 # ---- end to end -----------------------------------------------------------------------------------------------

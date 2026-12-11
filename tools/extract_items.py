@@ -182,11 +182,9 @@ def extract_page(page, fmap, aliases, dpi, missing):
                             g["ink"] = ink_box(img, ppp, x0, x1, g["y"] - up * s["size"], g["y"] + down * s["size"], m.get("pad", 0.6))
                             if g["ink"] is None:
                                 g["stretch"] = 0
-                    n = (m or {}).get("repeat", 1)                  # e.g. \u201c = two ticks across one glyph's width
-                    for i in range(n):
-                        gi = g if n == 1 else dict(g, x=g["x"] + i * g["adv"] / n, adv=g["adv"] / n)
-                        glyphs.append(gi)
-                        fams[id(gi)] = (fam, c)
+                    g["repeat"] = (m or {}).get("repeat", 1)       # expanded below, once accent widths are known
+                    glyphs.append(g)
+                    fams[id(g)] = (fam, c)
 
     glyphs = merge_composites(split_ligatures(glyphs), fams)
 
@@ -204,6 +202,13 @@ def extract_page(page, fmap, aliases, dpi, missing):
             nx = glyphs[i + 1]
             if nx["adv"] > 0 and abs(nx["x"] - g["x"]) < 8:
                 g["x"], g["adv"] = nx["x"], nx["adv"]
+
+    # repeat=N (\u201c = two ticks, \ddot = two dots): N copies side by side across the glyph's width
+    expanded = []
+    for g in glyphs:
+        n = g.pop("repeat", 1)
+        expanded += [g] if n == 1 else [dict(g, x=g["x"] + i * g["adv"] / n, adv=g["adv"] / n) for i in range(n)]
+    glyphs = expanded
 
     lines = page_lines(page)
 
