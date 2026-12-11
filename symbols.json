@@ -3126,6 +3126,51 @@
    "font": "CMSY",
    "char": "Z",
    "key": "cap_z"
+  },
+  {
+   "font": "CMR",
+   "char": "¨",
+   "key": "dot_accent",
+   "role": "accent",
+   "repeat": 2
+  },
+  {
+   "font": "CMEX",
+   "char": "P",
+   "key": "sum",
+   "stretch": "vertical"
+  },
+  {
+   "font": "CMEX",
+   "char": "Q",
+   "key": "prod",
+   "stretch": "vertical"
+  },
+  {
+   "font": "CMEX",
+   "char": "R",
+   "key": "int",
+   "stretch": "vertical",
+   "pad": 1.5
+  },
+  {
+   "font": "CMEX",
+   "char": "X",
+   "key": "sum",
+   "stretch": "vertical"
+  },
+  {
+   "font": "CMEX",
+   "char": "Y",
+   "key": "prod",
+   "stretch": "vertical"
+  },
+  {
+   "font": "CMEX",
+   "char": "Z",
+   "key": "int",
+   "stretch": "vertical",
+   "pad": 1.5
   }
  ]
 }

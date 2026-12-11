@@ -1,0 +1,17 @@
+{
+ "_notes": "formalized divine source of truth for notebook papers. tools/papers.py turns this into tex/notebook.sty (LaTeX style file) and src/papers_gen.h (renderer rules). all in PDF pts (not TeX), 72pt per inch. edit here, then run python tools/papers.py",
+ "page": {"width_pt": 612, "height_pt": 792, "bottom_margin_pt": 36, "right_margin_pt": 36},
+ "papers": [
+  {"id": 0, "name": "blank", "kind": "blank",
+   "doc": "plain white printer paper (default). No package needed."},
+  {"id": 1, "name": "college", "kind": "ruled", "doc": "college ruled, 9/32 in",
+   "pitch_pt": 20.25, "font_pt": 14, "first_baseline_pt": 72, "margin_rule_x_pt": 54, "text_gap_pt": 10},
+  {"id": 2, "name": "wide", "kind": "ruled", "doc": "wide ruled, 11/32 in",
+   "pitch_pt": 24.75, "font_pt": 17, "first_baseline_pt": 72, "margin_rule_x_pt": 54, "text_gap_pt": 10},
+  {"id": 3, "name": "narrow", "kind": "ruled", "doc": "narrow ruled, 1/4 in",
+   "pitch_pt": 18, "font_pt": 12, "first_baseline_pt": 72, "margin_rule_x_pt": 54, "text_gap_pt": 10},
+  {"id": 4, "name": "grid", "kind": "grid", "doc": "graph paper, 1/4 in squares (text sits on the horizontal lines)",
+   "pitch_pt": 18, "font_pt": 12, "first_baseline_pt": 72, "text_left_pt": 54}
+ ],
+ "look": {"rule_rgb": [168, 196, 226], "margin_rgb": [226, 128, 128], "rule_thickness_pt": 0.6}
+}

@@ -14,6 +14,7 @@
 #include "stb_image.h"
 #define STB_IMAGE_WRITE_IMPLEMENTATION
 #include "stb_image_write.h"
+#include "papers_gen.h" // presets generated from papers.json by tools/papers.py
 
 #include <algorithm>
 #include <cmath>
@@ -261,6 +262,7 @@ struct Notebook
     int pinkGap = 30;        // --xgap:  distance to the second margin line
     int blueOff = 370;       // --yoff:  y of the first (blue) horizontal rule
     int blueGap = 100;       // --ygap:  distance between horizontal rules
+    const PaperPreset *paper = nullptr; // --papertype: preset from papers.json (overrides the manual --ruled fields)
     int ink = 0;             // --inkthickness: pen radius (px @ scale 4) added around every stroke; 0 = glyphs as drawn.
                              // Depends on your samples: thin pen -> try 2-10, normal pen -> 0-2
 };
@@ -308,9 +310,44 @@ static Canvas thicken(const Canvas &c, int t)
 }
 
 
-static void write_png(const Canvas &c, const std::string &path, const Notebook &nb)
+// fraction of pixel [i, i+1) covered by a line of thickness th centred on c (all in pixels): anti-aliased rules.
+static void add_line(std::vector<float> &cov, double c, double th)
+{
+    int lo = std::max(0, (int)std::floor(c - th / 2)), hi = std::min((int)cov.size() - 1, (int)std::floor(c + th / 2));
+    for (int i = lo; i <= hi; i++)
+    {
+        double a = std::min<double>(i + 1, c + th / 2) - std::max<double>(i, c - th / 2);
+        cov[i] = std::max(cov[i], (float)std::clamp(a, 0.0, 1.0));
+    }
+}
+
+
+// paper preset to per-[row|column] line coverage; rules sit just under the baselines (TeX baseline = rule's top edge)
+struct PaperCoverage
+{
+    std::vector<float> rows, cols, margin;
+};
+static PaperCoverage paper_coverage(const PaperPreset &pp, double S, int w, int h)
+{
+    PaperCoverage pc{std::vector<float>(h, 0.f), std::vector<float>(w, 0.f), std::vector<float>(w, 0.f)};
+    double th = std::max(PAPER_THICK * S, 1.0), th_pt = th / S;
+    if (pp.kind == 0)
+        return pc;
+    for (double y = pp.first_baseline - pp.pitch; y * S < h; y += pp.pitch) // starts one line above the 1st baseline = the title line
+        add_line(pc.rows, (y + th_pt / 2) * S, th);
+    if (pp.kind == 1 && pp.margin_x >= 0)
+        add_line(pc.margin, pp.margin_x * S, th);
+    if (pp.kind == 2)
+        for (double x = pp.text_left - std::ceil(pp.text_left / pp.pitch) * pp.pitch; x * S < w; x += pp.pitch)
+            add_line(pc.cols, x * S, th);
+    return pc;
+}
+
+
+static void write_png(const Canvas &c, const std::string &path, const Notebook &nb, double S)
 {
     Canvas ink = thicken(c, nb.ink);
+    PaperCoverage pc = nb.paper ? paper_coverage(*nb.paper, S, c.w, c.h) : PaperCoverage{};
     std::vector<unsigned char> rgb((size_t)c.w * c.h * 3);
     static const int PINK[3] = {243, 183, 208}, BLUE[3] = {193, 212, 220};
 
@@ -325,7 +362,18 @@ static void write_png(const Canvas &c, const std::string &path, const Notebook &
         {
             size_t i = (size_t)y * c.w + x;
             const int *paper = nullptr; // nullptr = white
-            if (nb.ruled)
+            float base[3] = {255.f, 255.f, 255.f};
+            if (nb.paper)
+            {
+                // preset: blend anti-aliased rule / grid colour, then the margin line
+                float m = std::max(pc.rows[y], pc.cols[x]);
+                for (int k = 0; k < 3; k++)
+                {
+                    base[k] = 255.f * (1 - m) + PAPER_RULE[k] * m;
+                    base[k] = base[k] * (1 - pc.margin[x]) + PAPER_MARGIN[k] * pc.margin[x];
+                }
+            }
+            else if (nb.ruled)
             {
                 if (y >= nb.blueOff && (y - nb.blueOff) % std::max(1, nb.blueGap) < nb.thick)
                     paper = BLUE;
@@ -336,8 +384,8 @@ static void write_png(const Canvas &c, const std::string &path, const Notebook &
             float a = ink.d[i];
             for (int k = 0; k < 3; k++)
             {
-                float base = paper ? (float)paper[k] : 255.f;
-                rgb[3 * i + k] = (unsigned char)std::lround(INK[k] * a + base * (1 - a));
+                float b = paper ? (float)paper[k] : base[k];
+                rgb[3 * i + k] = (unsigned char)std::lround(INK[k] * a + b * (1 - a));
             }
         }
     }
@@ -361,7 +409,7 @@ int main(int argc, char **argv)
     {
         fprintf(stderr,
                 "usage: %s items.tsv samples_dir out_prefix [--scale 4] [--seed 1] [--xscale 1.0] [--slant 0.14] [--bold 1.0]\n"
-                "          [--inkthickness 0] [--ruled 0|1 --ruledthickness 10 --xoff 200 --xgap 30 --yoff 370 --ygap 100]\n",
+                "          [--papertype 0|blank 1|college 2|wide 3|narrow 4|grid] [--inkthickness 0] [custom paper: --ruled 0|1 --ruledthickness 10 --xoff 200 --xgap 30 --yoff 370 --ygap 100]\n",
                 argv[0]);
         return 2;
     }
@@ -377,6 +425,23 @@ int main(int argc, char **argv)
         else if (a == "--xscale") XSCALE = v;
         else if (a == "--slant") SLANT = v;
         else if (a == "--bold") BOLD = v;
+        else if (a == "--papertype")
+        {
+            // number or name from papers.json (--papertype [<N>|<papertype>])
+            nb.paper = nullptr;
+            for (int j = 0; j < N_PAPERS; j++)
+                // very convenient unsigned char logic maps to digit [0,255]
+                if (a.size() && (std::string(PAPERS[j].name) == argv[i + 1] || (isdigit((unsigned char)argv[i + 1][0]) && PAPERS[j].id == atoi(argv[i + 1]))))
+                    nb.paper = &PAPERS[j];
+            if (!nb.paper)
+            {
+                fprintf(stderr, "unknown --papertype '%s'; choose one of:", argv[i + 1]);
+                for (int j = 0; j < N_PAPERS; j++)
+                    fprintf(stderr, "  %d=%s", PAPERS[j].id, PAPERS[j].name);
+                fprintf(stderr, "\n");
+                return 2;
+            }
+        }
         else if (a == "--ruled") nb.ruled = v != 0;
         else if (a == "--ruledthickness") nb.thick = (int)v;
         else if (a == "--xoff") nb.pinkOff = (int)v;
@@ -429,7 +494,7 @@ int main(int argc, char **argv)
             draw_glyph(c, g, lib, S, rng, missing);
         std::string out = std::string(argv[3]) + "-" + std::to_string(p.n) + ".png";
         printf("Writing framebuffer:\n");
-        write_png(c, out, nb);
+        write_png(c, out, nb, S);
         printf("wrote %s (%zu glyphs, %zu lines)\n\n", out.c_str(), p.glyphs.size(), p.lines.size());
     }
     if (!missing.empty()) // tests/render_smoke.sh greps for this header

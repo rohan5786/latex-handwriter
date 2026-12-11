@@ -96,6 +96,36 @@ stretch; glyphs drift along the row so spacing varies; individual glyphs get sma
 bars tilt and bow; tall vertical dividers get a small rotation. 
 It works on `items.tsv`, so it is independent of the renderer. Real notebooks are left-aligned, so in LaTeX try `\documentclass[fleqn]{article}` plus `\raggedright`.
 
+### notebook paper
+
+option which allows for drawing of handwriting onto various paper types, text formatted in LaTeX on top. edit configs: `papers.json`.
+
+| `--papertype` | name | paper | font / line pitch |
+| --- | --- | --- | --- |
+| 0 (default) | `blank` | plain white printer paper, nothing to set up | - |
+| 1 | `college` | college ruled (9/32 in) + red margin line | 14 pt / 20.25 pt |
+| 2 | `wide` | wide ruled (11/32 in) + red margin line | 17 pt / 24.75 pt |
+| 3 | `narrow` | narrow ruled (1/4 in) + red margin line | 12 pt / 18 pt |
+| 4 | `grid` | graph paper, 1/4 in squares | 12 pt / 18 pt |
+
+```latex
+\documentclass[fleqn]{article}          % fleqn: displays start at the left margin
+\usepackage{amsmath}
+\usepackage[college]{notebook}          % tex/notebook.sty  (compile with TEXINPUTS=tex: or copy it next to your .tex)
+\notebooktitle{Physics 101 --- Problem Set 4}   % optional: on the first rule of every page, shrinks to fit
+```
+
+```
+PAPER=college MESS=0.4 tools/handwrite.sh pset.pdf out.pdf        # or RENDER_ARGS="--papertype college"; names or numbers both work
+```
+
+## notes on `--papertype`
+`notebook.sty` makes `\baselineskip` equal the rule pitch and puts the first baseline on the first rule, so every line of text lands on a rule (`\raggedright`, no indent, no paragraph skip). 
+- `python tests/test_paper.py` measures how well text 'fits': ordinary text is exact, each display equation leaves a 1-2 pt offset (a tenth of a line), and rows inside a multi-line `align` that contain fractions can be several points off. >= 90% of rows are within 3 pt on every paper.
+- **add your own paper:** add an entry to `papers.json`, then `python tools/papers.py` regenerates `tex/notebook.sty` and `src/papers_gen.h` (commit both; the test fails if they are stale), and `make`. The older manual flags (`--ruled 1 --yoff ...`) still work for one-off custom rules.
+
+*Note: Use a smaller `MESS` on ruled paper, because the default row tilt wanders further than the rules. The page is US Letter; change `page` in `papers.json` for A4.*
+
 ### fonts & styles (italic, bold, ...)
 
 You do **not** need to write extra samples for these. `symbols.json` -> `font_aliases` maps a PDF font family onto one that is already mapped, plus a style flag, and the renderer reuses your normal samples:
@@ -140,4 +170,3 @@ pdfLaTeX: they hang *below* their origin. Other fonts may need adjustments.
 - xournal++ pen settings for sheet making: min pressure 0.4 pressure mult 0.5
 - currently only supports a set notebook background if the `--ruled 1` option is passed to `RENDER_ARGS="..."`.
 *NOTE: I choose to keep my actual pastes and scans out of Git; it is up to your discretion.*
-
